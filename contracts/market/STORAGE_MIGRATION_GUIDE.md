@@ -378,6 +378,40 @@ This is complex and error-prone. Only use if data preservation is critical.
 
 ---
 
+## Dual-Read Migration (live rolling upgrade)
+
+The procedures above describe a **redeploy** model: every `STORAGE_VERSION`
+bump ships as "take the maintenance window, deploy fresh." That's the right
+default when the old data genuinely can't be reinterpreted.
+
+For the *next* bump where the new field is optional/derivable, reach for
+the **dual-read pattern** instead — it lets a single live deployment serve
+reads of both the old and new stored shape during a compatibility window,
+then drops the old-shape branch once every reader/writer has moved to the
+new version. This avoids a hard cutover with a maintenance window.
+
+See [`scripts/upgrade/DUAL_READ_MIGRATION_TEMPLATE.md`](../../scripts/upgrade/DUAL_READ_MIGRATION_TEMPLATE.md)
+for the complete worked example (adds `Market::settlement_note: Option<String>`
+in a hypothetical v5) including:
+
+- The versioned legacy struct (`MarketV4`) and `From` impl to upcast it.
+- The dual-read `get_market` accessor.
+- The lazy-migration `set_market` that always writes the new shape.
+- Rules of thumb (when to use vs. redeploy, end-dating the window, testing
+  both branches).
+
+**When to use dual-read vs. redeploy:**
+
+| Scenario | Approach |
+|---|---|
+| New field with a safe default (e.g. `Option<String>`) | Dual-read |
+| New field that changes meaning of existing data | Redeploy |
+| Type change on an existing field | Redeploy |
+| Removal of a field | Redeploy |
+| Adding a field with a computable default | Dual-read |
+
+---
+
 ## Testing Migrations
 
 ### Unit Tests for Version Checking
@@ -805,6 +839,7 @@ accrue from the next `deposit_collateral` / `update_position` call onward.
 - **Error Types:** `contracts/market/src/error.rs`
 - **Migration History:** `contracts/market/MIGRATION.md`
 - **Storage Tests:** `contracts/market/src/storage.rs#test`
+- **Dual-Read Migration Template:** `scripts/upgrade/DUAL_READ_MIGRATION_TEMPLATE.md`
 
 ### External Documentation
 
