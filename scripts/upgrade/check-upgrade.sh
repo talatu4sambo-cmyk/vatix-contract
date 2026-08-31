@@ -18,9 +18,11 @@
 #   Phase B — WASM hash verification (guarded on the `stellar` CLI being on
 #             PATH). Builds each contract via `stellar contract build` and
 #             compares its SHA-256 hash against expected-hashes.json. An
-#             unpinned (empty) expected hash is a warning, not a failure; a
-#             pinned hash that doesn't match the freshly built artifact is a
-#             failure.
+#             unpinned (empty) expectedSha256 is a FAILURE by default (fail-
+#             closed for audit/mainnet readiness, Issue #732); set
+#             ALLOW_UNPINNED_HASHES=1 to downgrade to a warning for local
+#             dev dry-runs. A pinned hash that doesn't match the freshly
+#             built artifact is always a failure.
 #
 #   Phase C — UpgradeRequired regression tests (guarded on `cargo` being on
 #             PATH). Runs the existing version-guard unit tests for all four
