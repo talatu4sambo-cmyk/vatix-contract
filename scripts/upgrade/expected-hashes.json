@@ -1,5 +1,5 @@
 {
-  "description": "Pinned SHA-256 hashes of the canonical release WASM (target/wasm32v1-none/release/*.wasm, built via 'stellar contract build') for each of the four Vatix contracts. An empty 'expectedSha256' means 'not yet pinned' — scripts/upgrade/check-upgrade.sh treats that as a warning, not a failure, mirroring the placeholder convention in deployments/testnet.json. Once a build is chosen for a staged rollout, fill in the real hash (e.g. via 'bash scripts/verify-wasm-hash.sh <contract-dir>') and commit the change so check-upgrade.sh can catch unintended drift before deploying.",
+  "description": "Pinned SHA-256 hashes of the canonical release WASM (target/wasm32v1-none/release/*.wasm, built via 'stellar contract build') for each of the four Vatix contracts. An empty 'expectedSha256' means 'not yet pinned' — scripts/upgrade/check-upgrade.sh treats that as a FAILURE by default (fail-closed for audit/mainnet readiness, Issue #732); set ALLOW_UNPINNED_HASHES=1 to downgrade to a warning for local/dev dry-runs. Once a build is chosen for a staged rollout, fill in the real hash (e.g. via 'bash scripts/verify-wasm-hash.sh <contract-dir>') and commit the change so check-upgrade.sh can catch unintended drift before deploying.",
   "contracts": {
     "market": {
       "manifestPath": "contracts/market/Cargo.toml",
