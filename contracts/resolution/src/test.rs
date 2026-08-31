@@ -449,6 +449,24 @@ fn propose_with_invalid_signature_fails_via_delegation() {
     assert!(result.is_err());
 }
 
+// ── initialize guard (#731) ───────────────────────────────────────────────────
+
+/// A second call to `initialize` must return `AlreadyInitialized` and leave
+/// all storage unchanged — re-initializing would allow an attacker to hijack
+/// the admin address after first deployment.
+#[test]
+fn initialize_twice_is_rejected() {
+    let env = Env::default();
+    let (client, _, _, _) = setup(&env);
+    let other_admin = Address::generate(&env);
+    let other_factory = Address::generate(&env);
+    let other_market = Address::generate(&env);
+    assert_eq!(
+        client.try_initialize(&other_admin, &other_factory, &other_market, &DEFAULT_WINDOW),
+        Err(Ok(ContractError::AlreadyInitialized))
+    );
+}
+
 // ── #380: default challenge window ────────────────────────────────────────────
 
 #[test]
