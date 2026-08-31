@@ -157,6 +157,39 @@ jobs:
           echo "WASM artifact size:"
           du -h target/wasm32v1-none/release/*.wasm
 
+      # Enforce a WASM size budget for the market crate (Issue #734).
+      # Soroban's maximum deployable WASM size is 1 MiB (1,048,576 bytes).
+      # We enforce a stricter 900 KiB (921,600 bytes) guard to leave headroom
+      # for future feature additions and to catch accidental size regressions
+      # before they threaten deployability.
+      # Also checks the oracle-adapter variant: enabling the feature must not
+      # push the binary over the same budget — adapter code must not blow
+      # Soroban limits as described in the ADR (docs/adr-001-oracle-adapter.md).
+      - name: WASM size budget — market crate
+        run: |
+          # Budget: 900 KiB = 921600 bytes (leaves headroom below Soroban's 1 MiB limit)
+          BUDGET_BYTES=921600
+          WASM="target/wasm32v1-none/release/vatix_market_contract.wasm"
+
+          size=$(wc -c < "${WASM}")
+          echo "vatix_market_contract.wasm size: ${size} bytes (budget: ${BUDGET_BYTES} bytes)"
+          if [ "${size}" -gt "${BUDGET_BYTES}" ]; then
+            echo "ERROR: market WASM size ${size} exceeds budget ${BUDGET_BYTES} bytes"
+            exit 1
+          fi
+          echo "OK: market WASM size within budget"
+
+          # Build with oracle-adapter feature and check the same budget.
+          cd contracts/market && stellar contract build -- --features oracle-adapter
+          cd ../..
+          size_adapter=$(wc -c < "${WASM}")
+          echo "vatix_market_contract.wasm (oracle-adapter) size: ${size_adapter} bytes (budget: ${BUDGET_BYTES} bytes)"
+          if [ "${size_adapter}" -gt "${BUDGET_BYTES}" ]; then
+            echo "ERROR: market WASM (oracle-adapter) size ${size_adapter} exceeds budget ${BUDGET_BYTES} bytes"
+            exit 1
+          fi
+          echo "OK: market WASM (oracle-adapter) size within budget"
+
       # deploy.sh is a guard script that echoes deployment intent without
       # performing a real on-chain deployment. Running it in CI verifies the
       # script is executable and reachable, and serves as a placeholder for
@@ -264,9 +297,9 @@ jobs:
       # WASM hash verification against scripts/upgrade/expected-hashes.json,
       # and the UpgradeRequired regression tests for the two versioned
       # contracts (market, treasury). Fails the build on version drift or a
-      # pinned hash mismatch; warns without failing when a hash simply isn't
-      # pinned yet, matching the deployments/testnet.json placeholder
-      # convention. See scripts/upgrade/UPGRADE_PLAYBOOK.md.
+      # pinned hash mismatch; also fails (fail-closed, Issue #732) when a hash
+      # simply isn't pinned yet — set ALLOW_UNPINNED_HASHES=1 to downgrade to
+      # a warning for local dev dry-runs. See scripts/upgrade/UPGRADE_PLAYBOOK.md.
       - name: Cross-contract upgrade dry-run
         run: bash scripts/upgrade/check-upgrade.sh
 
